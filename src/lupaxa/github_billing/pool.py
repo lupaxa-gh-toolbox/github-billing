@@ -28,12 +28,20 @@ class _Pool(ThreadPoolExecutor):
             worker = threading.Thread(
                 name=f"{self._thread_name_prefix}_{len(self._threads)}",
                 target=futures_thread._worker,
-                args=(weakref.ref(self, stop_workers), self._work_queue, self._initializer, self._initargs),
+                args=self._worker_args(stop_workers),
                 daemon=True,
             )
             worker.start()
             cast("set[threading.Thread]", self._threads).add(worker)
             cast("dict[threading.Thread, object]", futures_thread._threads_queues)[worker] = self._work_queue
+
+    def _worker_args(self, stop_workers: Callable[..., None]) -> tuple[object, ...]:
+        """Match the private worker signature. Python 3.14 passes a context instead of the initializer."""
+        executor = weakref.ref(self, stop_workers)
+        create_context = getattr(self, "_create_worker_context", None)
+        if create_context is not None:
+            return (executor, create_context(), self._work_queue)
+        return (executor, self._work_queue, self._initializer, self._initargs)
 
 
 def run_labeled(calls: Mapping[str, Callable[[], _T]], *, workers: int = AUDIT_WORKERS, on_finished: Callable[[str], None] | None = None) -> dict[str, _T | Exception]:
