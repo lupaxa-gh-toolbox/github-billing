@@ -24,7 +24,7 @@ __all__ = [
 ]
 
 PROGRAM_NAME: Final[str] = "github-billing"
-PROGRAM_VERSION: Final[str] = "0.0.0"
+PROGRAM_VERSION: Final[str] = "0.1.0-rc1"
 
 API_BASE_URL: Final[str] = "https://api.github.com"
 API_VERSION: Final[str] = "2022-11-28"
